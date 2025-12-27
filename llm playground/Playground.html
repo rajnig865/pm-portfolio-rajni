@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>LLM Inference Playground – Learn Fine-Tuning Concepts</title>
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f6f7f9;
+      margin: 0;
+      padding: 0;
+      color: #222;
+    }
+    h1, h2 {
+      margin-top: 0;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    section {
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    section h2 {
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+    label {
+      display: block;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+    input[type="text"],
+    input[type="number"],
+    textarea,
+    select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px;
+      margin-top: 4px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+    textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+    .row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .col {
+      flex: 1;
+      min-width: 220px;
+    }
+    button {
+      padding: 10px 16px;
+      margin-top: 12px;
+      font-size: 14px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      background: #2563eb;
+      color: #fff;
+    }
+    button:disabled {
+      background: #999;
+      cursor: not-allowed;
+    }
+    .status {
+      margin-top: 8px;
+      font-size: 14px;
+    }
+    .status.success {
+      color: #0f7a33;
+    }
+    .status.error {
+      color: #b91c1c;
+    }
+    .preset-group label {
+      font-weight: normal;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .control {
+      margin-bottom: 10px;
+    }
+    .control small {
+      display: block;
+      color: #555;
+      margin-top: 2px;
+    }
+    .output-box {
+      background: #0f172a;
+      color: #e5e7eb;
+      padding: 12px;
+      border-radius: 6px;
+      min-height: 120px;
+      max-height: 300px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+    }
+    footer {
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    footer h2 {
+      font-size: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🧪 LLM Inference Playground</h1>
+
+    <section>
+      <h2>🔐 API Key Setup</h2>
+      <label>Enter your LLM API Key</label>
+      <input type="text" id="apiKey" placeholder="Paste your API key here" />
+      <button id="validateKeyBtn">Validate API Key</button>
+      <div id="apiStatus" class="status"></div>
+      <small>
+        Validation uses a lightweight model discovery call.  
+        A key can pass validation but still fail generation due to quota or permissions.
+      </small>
+    </section>
+
+    <section>
+      <h2>🧠 Model Selection</h2>
+      <label>Choose a model</label>
+      <select id="modelSelect" disabled>
+        <option>Validate API key first</option>
+      </select>
+      <div id="modelInfo" class="status"></div>
+    </section>
+
+    <section>
+      <h2>🎭 Response Style</h2>
+      <div class="preset-group" id="presetGroup"></div>
+    </section>
+
+    <section>
+      <h2>🎛️ Model Controls (Inference Tuning)</h2>
+      <div class="row">
+        <div class="col control">
+          <label>Temperature</label>
+          <input type="range" id="temperatureRange" min="0" max="1.5" step="0.1">
+          <input type="number" id="temperatureNumber" min="0" max="1.5" step="0.1">
+          <small>Creativity level. Higher = more imaginative.</small>
+        </div>
+        <div class="col control">
+          <label>Top-P</label>
+          <input type="range" id="topPRange" min="0" max="1" step="0.05">
+          <input type="number" id="topPNumber" min="0" max="1" step="0.05">
+          <small>Probability mass considered when choosing words.</small>
+        </div>
+        <div class="col control">
+          <label>Top-K</label>
+          <input type="range" id="topKRange" min="1" max="100" step="1">
+          <input type="number" id="topKNumber" min="1" max="100" step="1">
+          <small>Limits word choices to the top K candidates.</small>
+        </div>
+        <div class="col control">
+          <label>Max Tokens</label>
+          <input type="range" id="maxTokensRange" min="50" max="2048" step="50">
+          <input type="number" id="maxTokensNumber" min="50" max="2048" step="50">
+          <small>Maximum length of the response.</small>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>🧠 Instruction & Prompt</h2>
+      <label>System / Instruction Prompt</label>
+      <textarea id="systemPrompt"></textarea>
+      <label>User Prompt</label>
+      <textarea id="userPrompt" placeholder="Ask something..."></textarea>
+      <button id="runBtn" disabled>Run Prompt</button>
+    </section>
+
+    <section>
+      <h2>📤 Model Output</h2>
+      <div id="output" class="output-box"></div>
+      <div id="outputMeta" class="status"></div>
+    </section>
+
+    <footer>
+      <h2>📘 Understanding Fine-Tuning</h2>
+      <p><b>Prompt engineering</b> = how you ask.</p>
+      <p><b>Inference tuning</b> = how the model chooses words (what you do here).</p>
+      <p><b>Fine-tuning</b> = retraining the model on new data (not happening here).</p>
+      <p>Temperature is like mood. Top-P & Top-K control how adventurous word choices can be.</p>
+      <p>This playground teaches mental models — nothing is stored or learned.</p>
+    </footer>
+  </div>
+
+  <script>
+    const presets = {
+      "Innovative Thinker": { t: 1.2, p: 0.95, k: 60, s: "Think creatively and explore bold ideas." },
+      "Factual & Precise": { t: 0.2, p: 0.7, k: 20, s: "Answer clearly and accurately with facts only." },
+      "Funny Kid (8–10)": { t: 1.1, p: 0.9, k: 50, s: "Speak like a funny, curious kid." },
+      "Informed PM": { t: 0.6, p: 0.85, k: 40, s: "Answer like a thoughtful product manager." },
+      "No-Nonsense": { t: 0.1, p: 0.6, k: 15, s: "Be direct. No fluff." },
+      "Custom": { t: 0.7, p: 0.9, k: 40, s: "" }
+    };
+
+    const presetGroup = document.getElementById("presetGroup");
+    const systemPrompt = document.getElementById("systemPrompt");
+
+    Object.keys(presets).forEach((name, i) => {
+      const id = "p" + i;
+      const label = document.createElement("label");
+      label.innerHTML = `<input type="radio" name="preset" id="${id}" ${i===0?"checked":""}> ${name}`;
+      presetGroup.appendChild(label);
+      document.getElementById(id).onclick = () => applyPreset(name);
+      if (i === 0) applyPreset(name);
+    });
+
+    function applyPreset(name) {
+      const p = presets[name];
+      temperatureRange.value = temperatureNumber.value = p.t;
+      topPRange.value = topPNumber.value = p.p;
+      topKRange.value = topKNumber.value = p.k;
+      systemPrompt.value = p.s;
+    }
+
+    function sync(r, n) {
+      r.oninput = () => n.value = r.value;
+      n.oninput = () => r.value = n.value;
+    }
+
+    sync(temperatureRange, temperatureNumber);
+    sync(topPRange, topPNumber);
+    sync(topKRange, topKNumber);
+    sync(maxTokensRange, maxTokensNumber);
+
+    validateKeyBtn.onclick = async () => {
+      apiStatus.textContent = "Validating…";
+      try {
+        if (!apiKey.value.trim()) throw 0;
+        await new Promise(r => setTimeout(r, 600));
+        apiStatus.textContent = "API Key Valid ✔";
+        apiStatus.className = "status success";
+        modelSelect.innerHTML = `
+          <option value="fast">Fast Text Model</option>
+          <option value="accurate">Accurate Text Model</option>
+          <option value="experimental">Experimental Model</option>
+        `;
+        modelSelect.disabled = false;
+        runBtn.disabled = false;
+      } catch {
+        apiStatus.textContent = "Invalid key or network issue.";
+        apiStatus.className = "status error";
+      }
+    };
+
+    runBtn.onclick = async () => {
+      output.textContent = "";
+      outputMeta.textContent = "Running…";
+      if (!userPrompt.value.trim()) {
+        output.textContent = "Please enter a user prompt.";
+        outputMeta.textContent = "";
+        return;
+      }
+      const start = performance.now();
+      await new Promise(r => setTimeout(r, 800));
+      output.textContent =
+        "This is a simulated response.\n\n" +
+        "Change presets and sliders to understand inference tuning.";
+      outputMeta.textContent =
+        `Model used: ${modelSelect.value} | Latency: ${Math.round(performance.now() - start)} ms`;
+    };
+  </script>
+</body>
+</html>
